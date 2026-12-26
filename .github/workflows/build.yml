@@ -2,13 +2,19 @@ name: Build APK
 on: [push]
 jobs:
   build:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-22.04
     steps:
       - uses: actions/checkout@v4
-      - uses: ArtemSBulgakov/buildozer-action@v1
+      - uses: actions/setup-python@v5
         with:
-          command: buildozer android debug
-          buildozer_version: stable
+          python-version: '3.10'
+      - name: Install dependencies and Build APK
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y git zip unzip openjdk-17-jdk autoconf libtool pkg-config zlib1g-dev libncurses5-dev libncursesw5-dev libtinfo5 cmake libffi-dev libssl-dev lld
+          pip install --upgrade buildozer cython==0.29.36 setuptools wheel
+          python -c 'import re, buildozer.targets.android as a; open(a.__file__, "w").write(re.sub(r"build-tools;\{[^}]+\}", "build-tools;34.0.0", open(a.__file__).read()).replace("38.0.0rc2", "34.0.0"))'
+          yes | buildozer android debug
       - uses: actions/upload-artifact@v4
         with:
           name: jarvis-apk
